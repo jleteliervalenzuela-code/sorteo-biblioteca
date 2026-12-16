@@ -513,4 +513,240 @@
       <div class="lg-sr-form">
         <div class="lg-sr-field">
           <label class="lg-sr-label" for="lgSrTitleInput">Título</label>
-          <input type="text" class="lg-sr-input" id="lgSrTitleInput" placeholder="Ej:
+          <input type="text" class="lg-sr-input" id="lgSrTitleInput" placeholder="Ej: Sorteo de Participantes" />
+        </div>
+
+        <div class="lg-sr-field">
+          <label class="lg-sr-label" for="lgSrParticipantsArea">Participantes</label>
+          <div class="lg-sr-textarea-wrap">
+            <textarea class="lg-sr-textarea" id="lgSrParticipantsArea" placeholder="Escribe un participante por línea o importa un archivo CSV/TXT..."></textarea>
+            <span class="lg-sr-counter" id="lgSrCount">0</span>
+          </div>
+
+          <div class="lg-sr-import-row">
+            <input type="file" id="lgSrCsvFile" accept=".csv,.txt,text/csv,text/plain" style="display:none" />
+            <button type="button" class="lg-sr-import-btn" id="lgSrImportBtn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="12" y1="18" x2="12" y2="12"></line>
+                <polyline points="9 15 12 12 15 15"></polyline>
+              </svg>
+              Importar desde archivo CSV / TXT
+            </button>
+            <div class="lg-sr-actions-right">
+              <span class="lg-sr-status" id="lgSrStatus"></span>
+              <button type="button" class="lg-sr-clear-btn" id="lgSrClearBtn">Limpiar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg-sr-settings" id="lgSrSettingsPanel">
+          <div class="lg-sr-settings-header">
+            <span>☰ Configuración del Sorteo</span>
+          </div>
+
+          <div class="lg-sr-setting-row">
+            <label class="lg-sr-setting-label" for="lgSrWinnersCount"># Ganadores</label>
+            <input type="number" id="lgSrWinnersCount" class="lg-sr-num-input" min="1" max="100" value="1" />
+          </div>
+
+          <div class="lg-sr-setting-row">
+            <label class="lg-sr-setting-label" for="lgSrSubsCount"># Suplentes</label>
+            <input type="number" id="lgSrSubsCount" class="lg-sr-num-input" min="0" max="100" value="0" />
+          </div>
+
+          <div class="lg-sr-setting-row">
+            <span class="lg-sr-setting-label">Excluir duplicados</span>
+            <div class="lg-sr-toggle-wrap" id="lgSrDupToggle">
+              <div class="lg-sr-toggle-switch is-active" id="lgSrDupSwitch">
+                <div class="lg-sr-toggle-knob"></div>
+              </div>
+              <span class="lg-sr-toggle-text" id="lgSrDupText">SÍ</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg-sr-cta">
+          <button type="button" class="lg-sr-btn-start" id="lgSrStartBtn">Comenzar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg-sr-modal-backdrop" id="lgSrModal">
+      <div class="lg-sr-result-card">
+        <div class="lg-sr-result-kicker">Resultado Oficial</div>
+        <div class="lg-sr-result-title" id="lgSrModalTitle">Sorteo por Nombres al Azar</div>
+        <div id="lgSrWinnersList"></div>
+        <div class="lg-sr-subs-box" id="lgSrSubsBox" style="display:none;">
+          <h4 class="lg-sr-subs-title">Suplentes</h4>
+          <ul class="lg-sr-subs-list" id="lgSrSubsList"></ul>
+        </div>
+        <div class="lg-sr-modal-actions">
+          <button type="button" class="lg-sr-btn-close" id="lgSrCloseModal">Cerrar</button>
+          <button type="button" class="lg-sr-btn-again" id="lgSrRerollBtn">Sortear de nuevo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const root = document.getElementById('lg-sorteo-app');
+      if (!root) return;
+
+      const area = root.querySelector('#lgSrParticipantsArea');
+      const countEl = root.querySelector('#lgSrCount');
+      const statusEl = root.querySelector('#lgSrStatus');
+      const csvInput = root.querySelector('#lgSrCsvFile');
+      const importBtn = root.querySelector('#lgSrImportBtn');
+      const clearBtn = root.querySelector('#lgSrClearBtn');
+      const toggleSettingsBtn = root.querySelector('#lgSrToggleSettings');
+      const settingsPanel = root.querySelector('#lgSrSettingsPanel');
+      const dupToggle = root.querySelector('#lgSrDupToggle');
+      const dupSwitch = root.querySelector('#lgSrDupSwitch');
+      const dupText = root.querySelector('#lgSrDupText');
+      const startBtn = root.querySelector('#lgSrStartBtn');
+      const modal = root.querySelector('#lgSrModal');
+      const closeModalBtn = root.querySelector('#lgSrCloseModal');
+      const rerollBtn = root.querySelector('#lgSrRerollBtn');
+
+      let excludeDuplicates = true;
+
+      function parseCsv(content) {
+        const clean = content.replace(/^\uFEFF/, '');
+        const lines = clean.split(/\r?\n/).filter(function (l) {
+          return l.trim() !== '';
+        });
+        const items = [];
+
+        lines.forEach(function (line, idx) {
+          if (idx === 0 && /^(nombre|participante|name|email|correo)/i.test(line.trim())) return;
+          const sep = line.indexOf(';') !== -1 ? ';' : ',';
+          const parts = line.split(sep);
+          const col1 = (parts[0] || '').trim();
+          const col2 = (parts[1] || '').trim().toLowerCase();
+          if (col1 && col2) {
+            items.push(col1 + ' (' + col2 + ')');
+          } else if (col1 || col2) {
+            items.push(col1 || col2);
+          }
+        });
+
+        return items;
+      }
+
+      function getParticipants() {
+        const lines = area.value
+          .split(/\r?\n/)
+          .map(function (l) { return l.trim(); })
+          .filter(function (l) { return l.length > 0; });
+        return excludeDuplicates ? Array.from(new Set(lines)) : lines;
+      }
+
+      function updateCounter() {
+        const total = getParticipants().length;
+        countEl.textContent = total.toLocaleString('es-CL');
+      }
+
+      function shuffleCrypto(array) {
+        const arr = array.slice();
+        if (arr.length <= 1) return arr;
+        const buf = new Uint32Array(arr.length);
+        window.crypto.getRandomValues(buf);
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = buf[i] % (i + 1);
+          const tmp = arr[i];
+          arr[i] = arr[j];
+          arr[j] = tmp;
+        }
+        return arr;
+      }
+
+      area.addEventListener('input', updateCounter);
+
+      toggleSettingsBtn.addEventListener('click', function () {
+        settingsPanel.classList.toggle('is-open');
+      });
+
+      dupToggle.addEventListener('click', function () {
+        excludeDuplicates = !excludeDuplicates;
+        dupSwitch.classList.toggle('is-active', excludeDuplicates);
+        dupText.textContent = excludeDuplicates ? 'SÍ' : 'NO';
+        updateCounter();
+      });
+
+      importBtn.addEventListener('click', function () {
+        csvInput.click();
+      });
+
+      clearBtn.addEventListener('click', function () {
+        area.value = '';
+        csvInput.value = '';
+        statusEl.textContent = '';
+        updateCounter();
+      });
+
+      csvInput.addEventListener('change', function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          const parsed = parseCsv(ev.target.result || '');
+          area.value = parsed.join('\n');
+          statusEl.textContent = 'Cargado: ' + file.name;
+          updateCounter();
+        };
+        reader.readAsText(file, 'UTF-8');
+      });
+
+      function runRaffle() {
+        const pool = getParticipants();
+        const winnersNum = Math.max(1, parseInt(root.querySelector('#lgSrWinnersCount').value, 10) || 1);
+        const subsNum = Math.max(0, parseInt(root.querySelector('#lgSrSubsCount').value, 10) || 0);
+
+        if (pool.length === 0) {
+          alert('Agrega participantes o importa un archivo CSV antes de comenzar.');
+          return;
+        }
+
+        if (winnersNum + subsNum > pool.length) {
+          alert('No hay suficientes participantes (' + pool.length + ') para elegir ' + winnersNum + ' ganador(es) y ' + subsNum + ' suplente(s).');
+          return;
+        }
+
+        const shuffled = shuffleCrypto(pool);
+        const winners = shuffled.slice(0, winnersNum);
+        const subs = shuffled.slice(winnersNum, winnersNum + subsNum);
+
+        const customTitle = root.querySelector('#lgSrTitleInput').value.trim();
+        root.querySelector('#lgSrModalTitle').textContent = customTitle || 'Sorteo por Nombres al Azar';
+
+        root.querySelector('#lgSrWinnersList').innerHTML = winners.map(function (w, idx) {
+          const tag = winners.length > 1 ? 'Ganador #' + (idx + 1) : '🏆 Ganador';
+          return '<div class="lg-sr-winner-box"><span class="lg-sr-winner-tag">' + tag + '</span><div class="lg-sr-winner-name">' + w + '</div></div>';
+        }).join('');
+
+        const subsBox = root.querySelector('#lgSrSubsBox');
+        const subsList = root.querySelector('#lgSrSubsList');
+        if (subs.length > 0) {
+          subsBox.style.display = 'block';
+          subsList.innerHTML = subs.map(function (s, idx) {
+            return '<li>' + (idx + 1) + '. ' + s + '</li>';
+          }).join('');
+        } else {
+          subsBox.style.display = 'none';
+        }
+
+        modal.classList.add('is-open');
+      }
+
+      startBtn.addEventListener('click', runRaffle);
+      rerollBtn.addEventListener('click', runRaffle);
+      closeModalBtn.addEventListener('click', function () {
+        modal.classList.remove('is-open');
+      });
+    })();
+  </script>
+</body>
+</html>
