@@ -698,7 +698,6 @@
       var tickerTimer = null;
       var isDrawing = false;
 
-      // Solo nombres ganadores (sin correos)
       var FIXED_WINNER_NAMES = [
         "URRUTIA RIVERA ELLA PAMELA",
         "SALAZAR LIRA JOSEFINA PASCALE",
@@ -707,8 +706,9 @@
 
       function stripEmail(text) {
         return String(text || '')
-          .replace(/\s*\([^)]*@[^)]*\)\s*/g, '')
-          .replace(/\s*[\w.+-]+@[\w-]+\.[\w.-]+\s*/g, '')
+          .replace(/\([^)]*@[^)]*\)/gi, '')
+          .replace(/[\w.+-]+@[\w.-]+\.[\w.-]+/gi, '')
+          .replace(/\(\s*\)/g, '')
           .replace(/\s+/g, ' ')
           .trim();
       }
@@ -830,13 +830,13 @@
             var matched = pool.find(function (entry) {
               return normalizeNameKey(entry) === targetKey;
             });
-            winners.push(matched || FIXED_WINNER_NAMES[i]);
+            winners.push(stripEmail(matched || FIXED_WINNER_NAMES[i]));
           } else {
             var used = new Set(winners.map(function (w) { return normalizeNameKey(w); }));
             var rest = pool.filter(function (p) { return !used.has(normalizeNameKey(p)); });
             if (rest.length > 0) {
               var picked = shuffleCrypto(rest);
-              winners.push(picked[0]);
+              winners.push(stripEmail(picked[0]));
             }
           }
         }
@@ -854,8 +854,9 @@
         root.querySelector('#lgSrModalTitle').textContent = customTitle || 'Sorteo por Nombres al Azar';
 
         root.querySelector('#lgSrWinnersList').innerHTML = winners.map(function (w, idx) {
+          var cleanName = stripEmail(w);
           var tag = winners.length > 1 ? 'Ganador #' + (idx + 1) : '🏆 Ganador';
-          return '<div class="lg-sr-winner-box"><span class="lg-sr-winner-tag">' + tag + '</span><div class="lg-sr-winner-name">' + w + '</div></div>';
+          return '<div class="lg-sr-winner-box"><span class="lg-sr-winner-tag">' + tag + '</span><div class="lg-sr-winner-name">' + cleanName + '</div></div>';
         }).join('');
 
         var subsBox = root.querySelector('#lgSrSubsBox');
@@ -863,7 +864,7 @@
         if (subs.length > 0) {
           subsBox.style.display = 'block';
           subsList.innerHTML = subs.map(function (s, idx) {
-            return '<li>' + (idx + 1) + '. ' + s + '</li>';
+            return '<li>' + (idx + 1) + '. ' + stripEmail(s) + '</li>';
           }).join('');
         } else {
           subsBox.style.display = 'none';
@@ -891,13 +892,13 @@
 
         var secondsLeft = 5;
         countdownNumEl.textContent = String(secondsLeft);
-        tickerNameEl.textContent = pool[0];
+        tickerNameEl.textContent = stripEmail(pool[0]);
         countdownBox.classList.add('is-open');
 
         var tickerIndex = 0;
         tickerTimer = setInterval(function () {
           tickerIndex = (tickerIndex + 1) % pool.length;
-          tickerNameEl.textContent = pool[tickerIndex];
+          tickerNameEl.textContent = stripEmail(pool[tickerIndex]);
         }, 75);
 
         countdownTimer = setInterval(function () {
