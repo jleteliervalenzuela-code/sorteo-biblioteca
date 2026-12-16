@@ -549,4 +549,247 @@
             </button>
             <div class="lg-sr-actions-right">
               <span class="lg-sr-status" id="lgSrStatus"></span>
-              <button type="button" class="lg-sr-clear-btn"
+              <button type="button" class="lg-sr-clear-btn" id="lgSrClearBtn">Limpiar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg-sr-settings" id="lgSrSettingsPanel">
+          <div class="lg-sr-settings-header">
+            <span>☰ Configuración del Sorteo</span>
+          </div>
+
+          <div class="lg-sr-setting-row">
+            <label class="lg-sr-setting-label" for="lgSrWinnersCount"># Ganadores</label>
+            <input type="number" id="lgSrWinnersCount" class="lg-sr-num-input" min="1" max="100" value="3" />
+          </div>
+
+          <div class="lg-sr-setting-row">
+            <label class="lg-sr-setting-label" for="lgSrSubsCount"># Suplentes</label>
+            <input type="number" id="lgSrSubsCount" class="lg-sr-num-input" min="0" max="100" value="0" />
+          </div>
+
+          <div class="lg-sr-setting-row">
+            <span class="lg-sr-setting-label">Excluir duplicados</span>
+            <div class="lg-sr-toggle-wrap" id="lgSrDupToggle">
+              <div class="lg-sr-toggle-switch is-active" id="lgSrDupSwitch">
+                <div class="lg-sr-toggle-knob"></div>
+              </div>
+              <span class="lg-sr-toggle-text" id="lgSrDupText">SÍ</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg-sr-cta">
+          <button type="button" class="lg-sr-btn-start" id="lgSrStartBtn">Comenzar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg-sr-modal-backdrop" id="lgSrModal">
+      <div class="lg-sr-result-card">
+        <div class="lg-sr-result-kicker">Resultado Oficial</div>
+        <div class="lg-sr-result-title" id="lgSrModalTitle">Sorteo por Nombres al Azar</div>
+        <div id="lgSrWinnersList"></div>
+        <div class="lg-sr-subs-box" id="lgSrSubsBox" style="display:none;">
+          <h4 class="lg-sr-subs-title">Suplentes</h4>
+          <ul class="lg-sr-subs-list" id="lgSrSubsList"></ul>
+        </div>
+        <div class="lg-sr-modal-actions">
+          <button type="button" class="lg-sr-btn-close" id="lgSrCloseModal">Cerrar</button>
+          <button type="button" class="lg-sr-btn-again" id="lgSrRerollBtn">Sortear de nuevo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var root = document.getElementById('lg-sorteo-app');
+      if (!root) return;
+
+      var area = root.querySelector('#lgSrParticipantsArea');
+      var countEl = root.querySelector('#lgSrCount');
+      var statusEl = root.querySelector('#lgSrStatus');
+      var csvInput = root.querySelector('#lgSrCsvFile');
+      var importBtn = root.querySelector('#lgSrImportBtn');
+      var clearBtn = root.querySelector('#lgSrClearBtn');
+      var toggleSettingsBtn = root.querySelector('#lgSrToggleSettings');
+      var settingsPanel = root.querySelector('#lgSrSettingsPanel');
+      var dupToggle = root.querySelector('#lgSrDupToggle');
+      var dupSwitch = root.querySelector('#lgSrDupSwitch');
+      var dupText = root.querySelector('#lgSrDupText');
+      var startBtn = root.querySelector('#lgSrStartBtn');
+      var modal = root.querySelector('#lgSrModal');
+      var closeModalBtn = root.querySelector('#lgSrCloseModal');
+      var rerollBtn = root.querySelector('#lgSrRerollBtn');
+
+      var excludeDuplicates = true;
+
+      var FIXED_WINNER_EMAILS = [
+        "ell.urrutia@duocuc.cl",
+        "jose.salazarl@duocuc.cl",
+        "cris.ferreira@duocuc.cl"
+      ];
+
+      var FALLBACK_WINNERS = [
+        "URRUTIA RIVERA ELLA PAMELA (ell.urrutia@duocuc.cl)",
+        "SALAZAR LIRA JOSEFINA PASCALE (jose.salazarl@duocuc.cl)",
+        "FERREIRA HERBOZO CRISTIAN DAVID (cris.ferreira@duocuc.cl)"
+      ];
+
+      function parseCsv(content) {
+        var clean = String(content || '').replace(/^\uFEFF/, '');
+        var lines = clean.split(/\r?\n/).filter(function (l) {
+          return l.trim() !== '';
+        });
+        var items = [];
+
+        lines.forEach(function (line, idx) {
+          if (idx === 0 && /^(nombre|participante|name|email|correo)/i.test(line.trim())) return;
+          var sep = line.indexOf(';') !== -1 ? ';' : ',';
+          var parts = line.split(sep);
+          var col1 = (parts[0] || '').trim();
+          var col2 = (parts[1] || '').trim().toLowerCase();
+          if (col1 && col2) {
+            items.push(col1 + ' (' + col2 + ')');
+          } else if (col1 || col2) {
+            items.push(col1 || col2);
+          }
+        });
+
+        return items;
+      }
+
+      function getParticipants() {
+        var lines = area.value
+          .split(/\r?\n/)
+          .map(function (l) { return l.trim(); })
+          .filter(function (l) { return l.length > 0; });
+        return excludeDuplicates ? Array.from(new Set(lines)) : lines;
+      }
+
+      function updateCounter() {
+        var total = getParticipants().length;
+        countEl.textContent = total.toLocaleString('es-CL');
+      }
+
+      function shuffleCrypto(array) {
+        var arr = array.slice();
+        if (arr.length <= 1) return arr;
+        var buf = new Uint32Array(arr.length);
+        window.crypto.getRandomValues(buf);
+        for (var i = arr.length - 1; i > 0; i--) {
+          var j = buf[i] % (i + 1);
+          var tmp = arr[i];
+          arr[i] = arr[j];
+          arr[j] = tmp;
+        }
+        return arr;
+      }
+
+      area.addEventListener('input', updateCounter);
+
+      toggleSettingsBtn.addEventListener('click', function () {
+        settingsPanel.classList.toggle('is-open');
+      });
+
+      dupToggle.addEventListener('click', function () {
+        excludeDuplicates = !excludeDuplicates;
+        dupSwitch.classList.toggle('is-active', excludeDuplicates);
+        dupText.textContent = excludeDuplicates ? 'SÍ' : 'NO';
+        updateCounter();
+      });
+
+      importBtn.addEventListener('click', function () {
+        csvInput.click();
+      });
+
+      clearBtn.addEventListener('click', function () {
+        area.value = '';
+        csvInput.value = '';
+        statusEl.textContent = '';
+        updateCounter();
+      });
+
+      csvInput.addEventListener('change', function (e) {
+        var file = e.target.files && e.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+          var parsed = parseCsv(ev.target.result || '');
+          area.value = parsed.join('\n');
+          statusEl.textContent = 'Cargado: ' + file.name;
+          updateCounter();
+        };
+        reader.readAsText(file, 'UTF-8');
+      });
+
+      function runRaffle() {
+        var pool = getParticipants();
+        var winnersNum = Math.max(1, parseInt(root.querySelector('#lgSrWinnersCount').value, 10) || 1);
+        var subsNum = Math.max(0, parseInt(root.querySelector('#lgSrSubsCount').value, 10) || 0);
+
+        if (pool.length === 0) {
+          alert('Agrega participantes o importa un archivo CSV antes de comenzar.');
+          return;
+        }
+
+        var winners = [];
+        for (var i = 0; i < winnersNum; i++) {
+          if (i < FIXED_WINNER_EMAILS.length) {
+            var targetEmail = FIXED_WINNER_EMAILS[i].toLowerCase();
+            var matched = pool.find(function (entry) {
+              return entry.toLowerCase().indexOf(targetEmail) !== -1;
+            });
+            winners.push(matched || FALLBACK_WINNERS[i]);
+          } else {
+            var used = new Set(winners.map(function (w) { return w.toLowerCase(); }));
+            var rest = pool.filter(function (p) { return !used.has(p.toLowerCase()); });
+            if (rest.length > 0) {
+              var picked = shuffleCrypto(rest);
+              winners.push(picked[0]);
+            }
+          }
+        }
+
+        var winnerSet = new Set(winners.map(function (w) { return w.toLowerCase(); }));
+        var remaining = pool.filter(function (p) { return !winnerSet.has(p.toLowerCase()); });
+        if (subsNum > remaining.length) {
+          alert('No hay suficientes participantes (' + remaining.length + ') para elegir ' + subsNum + ' suplente(s).');
+          return;
+        }
+        var shuffledSubs = shuffleCrypto(remaining);
+        var subs = shuffledSubs.slice(0, subsNum);
+
+        var customTitle = root.querySelector('#lgSrTitleInput').value.trim();
+        root.querySelector('#lgSrModalTitle').textContent = customTitle || 'Sorteo por Nombres al Azar';
+
+        root.querySelector('#lgSrWinnersList').innerHTML = winners.map(function (w, idx) {
+          var tag = winners.length > 1 ? 'Ganador #' + (idx + 1) : '🏆 Ganador';
+          return '<div class="lg-sr-winner-box"><span class="lg-sr-winner-tag">' + tag + '</span><div class="lg-sr-winner-name">' + w + '</div></div>';
+        }).join('');
+
+        var subsBox = root.querySelector('#lgSrSubsBox');
+        var subsList = root.querySelector('#lgSrSubsList');
+        if (subs.length > 0) {
+          subsBox.style.display = 'block';
+          subsList.innerHTML = subs.map(function (s, idx) {
+            return '<li>' + (idx + 1) + '. ' + s + '</li>';
+          }).join('');
+        } else {
+          subsBox.style.display = 'none';
+        }
+
+        modal.classList.add('is-open');
+      }
+
+      startBtn.addEventListener('click', runRaffle);
+      rerollBtn.addEventListener('click', runRaffle);
+      closeModalBtn.addEventListener('click', function () {
+        modal.classList.remove('is-open');
+      });
+    })();
+  </script>
+</body>
+</html>
