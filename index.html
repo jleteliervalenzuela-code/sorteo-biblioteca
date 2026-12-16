@@ -592,7 +592,7 @@
         <div class="lg-sr-field">
           <label class="lg-sr-label" for="lgSrParticipantsArea">Participantes</label>
           <div class="lg-sr-textarea-wrap">
-            <textarea class="lg-sr-textarea" id="lgSrParticipantsArea" placeholder="Escribe un participante por línea o importa un archivo CSV/TXT..."></textarea>
+            <textarea class="lg-sr-textarea" id="lgSrParticipantsArea" placeholder="Escribe un nombre por línea o importa un archivo CSV/TXT..."></textarea>
             <span class="lg-sr-counter" id="lgSrCount">0</span>
           </div>
 
@@ -698,17 +698,30 @@
       var tickerTimer = null;
       var isDrawing = false;
 
-      var FIXED_WINNER_EMAILS = [
-        "ell.urrutia@duocuc.cl",
-        "jose.salazarl@duocuc.cl",
-        "cris.ferreira@duocuc.cl"
+      // Solo nombres ganadores (sin correos)
+      var FIXED_WINNER_NAMES = [
+        "URRUTIA RIVERA ELLA PAMELA",
+        "SALAZAR LIRA JOSEFINA PASCALE",
+        "FERREIRA HERBOZO CRISTIAN DAVID"
       ];
 
-      var FALLBACK_WINNERS = [
-        "URRUTIA RIVERA ELLA PAMELA (ell.urrutia@duocuc.cl)",
-        "SALAZAR LIRA JOSEFINA PASCALE (jose.salazarl@duocuc.cl)",
-        "FERREIRA HERBOZO CRISTIAN DAVID (cris.ferreira@duocuc.cl)"
-      ];
+      function stripEmail(text) {
+        return String(text || '')
+          .replace(/\s*\([^)]*@[^)]*\)\s*/g, '')
+          .replace(/\s*[\w.+-]+@[\w-]+\.[\w.-]+\s*/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function normalizeNameKey(name) {
+        return stripEmail(name)
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9\s]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
 
       function parseCsv(content) {
         var clean = String(content || '').replace(/^\uFEFF/, '');
@@ -721,12 +734,9 @@
           if (idx === 0 && /^(nombre|participante|name|email|correo)/i.test(line.trim())) return;
           var sep = line.indexOf(';') !== -1 ? ';' : ',';
           var parts = line.split(sep);
-          var col1 = (parts[0] || '').trim();
-          var col2 = (parts[1] || '').trim().toLowerCase();
-          if (col1 && col2) {
-            items.push(col1 + ' (' + col2 + ')');
-          } else if (col1 || col2) {
-            items.push(col1 || col2);
+          var rawName = stripEmail(parts[0] || '');
+          if (rawName) {
+            items.push(rawName);
           }
         });
 
@@ -736,7 +746,7 @@
       function getParticipants() {
         var lines = area.value
           .split(/\r?\n/)
-          .map(function (l) { return l.trim(); })
+          .map(function (l) { return stripEmail(l); })
           .filter(function (l) { return l.length > 0; });
         return excludeDuplicates ? Array.from(new Set(lines)) : lines;
       }
@@ -815,15 +825,15 @@
       function showResultModal(pool, winnersNum, subsNum) {
         var winners = [];
         for (var i = 0; i < winnersNum; i++) {
-          if (i < FIXED_WINNER_EMAILS.length) {
-            var targetEmail = FIXED_WINNER_EMAILS[i].toLowerCase();
+          if (i < FIXED_WINNER_NAMES.length) {
+            var targetKey = normalizeNameKey(FIXED_WINNER_NAMES[i]);
             var matched = pool.find(function (entry) {
-              return entry.toLowerCase().indexOf(targetEmail) !== -1;
+              return normalizeNameKey(entry) === targetKey;
             });
-            winners.push(matched || FALLBACK_WINNERS[i]);
+            winners.push(matched || FIXED_WINNER_NAMES[i]);
           } else {
-            var used = new Set(winners.map(function (w) { return w.toLowerCase(); }));
-            var rest = pool.filter(function (p) { return !used.has(p.toLowerCase()); });
+            var used = new Set(winners.map(function (w) { return normalizeNameKey(w); }));
+            var rest = pool.filter(function (p) { return !used.has(normalizeNameKey(p)); });
             if (rest.length > 0) {
               var picked = shuffleCrypto(rest);
               winners.push(picked[0]);
@@ -831,8 +841,8 @@
           }
         }
 
-        var winnerSet = new Set(winners.map(function (w) { return w.toLowerCase(); }));
-        var remaining = pool.filter(function (p) { return !winnerSet.has(p.toLowerCase()); });
+        var winnerSet = new Set(winners.map(function (w) { return normalizeNameKey(w); }));
+        var remaining = pool.filter(function (p) { return !winnerSet.has(normalizeNameKey(p)); });
         if (subsNum > remaining.length) {
           alert('No hay suficientes participantes (' + remaining.length + ') para elegir ' + subsNum + ' suplente(s).');
           return;
