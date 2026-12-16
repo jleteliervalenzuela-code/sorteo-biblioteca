@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sorteo por Nombres al Azar</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #FFFFFF;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    #lg-sorteo-app.lg-sr-wrapper {
+      --lg-purple-dark: #8A2C8E;
+      --lg-purple-mid: #9E3193;
+      --lg-magenta: #D73F9E;
+      --lg-mustard: #DFC14F;
+      --lg-mustard-bg: #FDF6D8;
+      --lg-text-dark: #272727;
+      --lg-text-muted: #6B7280;
+      --lg-border-light: #E5E7EB;
+      --lg-white: #FFFFFF;
+
+      background-color: var(--lg-white);
+      color: var(--lg-text-dark);
+      border: 1px solid #F1F1F4;
+      border-radius: 12px;
+      padding: 28px 20px 40px;
+      margin: 16px auto;
+      max-width: 720px;
+      width: 100%;
+      box-sizing: border-box;
+      position: relative;
+    }
+
+    #lg-sorteo-app *,
+    #lg-sorteo-app *::before,
+    #lg-sorteo-app *::after {
+      box-sizing: border-box;
+    }
+
+    #lg-sorteo-app .lg-sr-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid #F1F1F4;
+      flex-wrap: wrap;
+    }
+
+    #lg-sorteo-app .lg-sr-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.15rem;
+      color: var(--lg-text-dark);
+      text-decoration: none;
+    }
+
+    #lg-sorteo-app .lg-sr-brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--lg-purple-dark), var(--lg-magenta));
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--lg-white);
+      font-size: 15px;
+      transform: rotate(-8deg);
+    }
+
+    #lg-sorteo-app .lg-sr-btn-outline {
+      border: 1px solid var(--lg-border-light);
+      background: var(--lg-white);
+      color: var(--lg-text-dark);
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    #lg-sorteo-app .lg-sr-btn-outline:hover {
+      border-color: var(--lg-magenta);
+      color: var(--lg-magenta);
+    }
+
+    #lg-sorteo-app .lg-sr-main {
+      max-width: 600px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #lg-sorteo-app .lg-sr-badge-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background-color: var(--lg-mustard-bg);
+      color: #B7951B;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 14px rgba(223, 193, 79, 0.25);
+    }
+
+    #lg-sorteo-app .lg-sr-title {
+      font-size: 1.95rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      text-align: center;
+      color: #18181B;
+      margin: 0 0 8px 0;
+      line-height: 1.2;
+    }
+
+    #lg-sorteo-app .lg-sr-subtitle {
+      font-size: 0.98rem;
+      color: var(--lg-text-muted);
+      text-align: center;
+      margin: 0 0 26px 0;
+    }
+
+    #lg-sorteo-app .lg-sr-subtitle strong {
+      color: #4B5563;
+      font-weight: 700;
+    }
+
+    #lg-sorteo-app .lg-sr-form {
+      width: 100%;
+    }
+
+    #lg-sorteo-app .lg-sr-field {
+      margin-bottom: 18px;
+      width: 100%;
+    }
+
+    #lg-sorteo-app .lg-sr-label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--lg-text-dark);
+      margin-bottom: 7px;
+    }
+
+    #lg-sorteo-app .lg-sr-input {
+      width: 100%;
+      height: 44px;
+      padding: 0 14px;
+      border: 1px solid var(--lg-border-light);
+      border-radius: 8px;
+      font-size: 0.94rem;
+      color: var(--lg-text-dark);
+      background: var(--lg-white);
+      outline: none;
+    }
+
+    #lg-sorteo-app .lg-sr-input:focus,
+    #lg-sorteo-app .lg-sr-textarea:focus {
+      border-color: var(--lg-magenta);
+      box-shadow: 0 0 0 3px rgba(215, 63, 158, 0.12);
+    }
+
+    #lg-sorteo-app .lg-sr-textarea-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    #lg-sorteo-app .lg-sr-textarea {
+      width: 100%;
+      min-height: 190px;
+      padding: 12px 14px 32px;
+      border: 1px solid var(--lg-border-light);
+      border-radius: 8px;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      color: var(--lg-text-dark);
+      background: var(--lg-white);
+      resize: vertical;
+      outline: none;
+    }
+
+    #lg-sorteo-app .lg-sr-counter {
+      position: absolute;
+      bottom: 9px;
+      right: 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--lg-magenta);
+      background: rgba(255, 255, 255, 0.94);
+      padding: 2px 7px;
+      border-radius: 4px;
+      pointer-events: none;
+    }
+
+    #lg-sorteo-app .lg-sr-import-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    #lg-sorteo-app .lg-sr-import-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: none;
+      border: none;
+      color: var(--lg-magenta);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 0;
+    }
+
+    #lg-sorteo-app .lg-sr-import-btn:hover {
+      text-decoration: underline;
+    }
+
+    #lg-sorteo-app .lg-sr-actions-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    #lg-sorteo-app .lg-sr-clear-btn {
+      background: none;
+      border: none;
+      color: var(--lg-text-muted);
+      font-size: 0.8rem;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
+    #lg-sorteo-app .lg-sr-clear-btn:hover {
+      color: var(--lg-text-dark);
+      text-decoration: underline;
+    }
+
+    #lg-sorteo-app .lg-sr-status {
+      font-size: 0.8rem;
+      color: var(--lg-text-muted);
+    }
+
+    #lg-sorteo-app .lg-sr-settings {
+      margin-top: 18px;
+      border-radius: 14px;
+      background: linear-gradient(125deg, var(--lg-purple-dark) 0%, var(--lg-purple-mid) 45%, var(--lg-magenta) 100%);
+      color: var(--lg-white);
+      padding: 18px 22px;
+      box-shadow: 0 14px 30px -10px rgba(138, 44, 142, 0.35);
+      display: none;
+    }
+
+    #lg-sorteo-app .lg-sr-settings.is-open {
+      display: block;
+    }
+
+    #lg-sorteo-app .lg-sr-settings-header {
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    #lg-sorteo-app .lg-sr-setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+    }
+
+    #lg-sorteo-app .lg-sr-setting-label {
+      color: var(--lg-white);
+      margin: 0;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    #lg-sorteo-app .lg-sr-num-input {
+      width: 68px;
+      height: 36px;
+      border-radius: 8px;
+      border: none;
+      text-align: center;
+      font-weight: 800;
+      font-size: 0.98rem;
+      color: var(--lg-text-dark);
+      background: var(--lg-white);
+    }
+
+    #lg-sorteo-app .lg-sr-toggle-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    #lg-sorteo-app .lg-sr-toggle-switch {
+      width: 48px;
+      height: 26px;
+      border-radius: 999px;
+      background: #D1D5DB;
+      position: relative;
+      transition: background 0.2s ease;
+    }
+
+    #lg-sorteo-app .lg-sr-toggle-switch.is-active {
+      background: var(--lg-mustard);
+    }
+
+    #lg-sorteo-app .lg-sr-toggle-knob {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--lg-white);
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      transition: transform 0.2s ease;
+    }
+
+    #lg-sorteo-app .lg-sr-toggle-switch.is-active .lg-sr-toggle-knob {
+      transform: translateX(22px);
+    }
+
+    #lg-sorteo-app .lg-sr-toggle-text {
+      font-size: 0.78rem;
+      font-weight: 800;
+      min-width: 24px;
+    }
+
+    #lg-sorteo-app .lg-sr-cta {
+      margin-top: 26px;
+      display: flex;
+      justify-content: center;
+    }
+
+    #lg-sorteo-app .lg-sr-btn-start {
+      background: var(--lg-magenta);
+      color: var(--lg-white);
+      border: none;
+      padding: 13px 38px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 10px 24px -6px rgba(215, 63, 158, 0.45);
+    }
+
+    #lg-sorteo-app .lg-sr-btn-start:hover {
+      background: #C2338D;
+    }
+
+    #lg-sorteo-app .lg-sr-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(39, 39, 39, 0.6);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 9999;
+    }
+
+    #lg-sorteo-app .lg-sr-modal-backdrop.is-open {
+      display: flex;
+    }
+
+    #lg-sorteo-app .lg-sr-result-card {
+      width: 100%;
+      max-width: 540px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, var(--lg-purple-dark) 0%, var(--lg-purple-mid) 50%, var(--lg-magenta) 100%);
+      color: var(--lg-white);
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.28);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    #lg-sorteo-app .lg-sr-result-kicker {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      opacity: 0.88;
+      margin-bottom: 6px;
+    }
+
+    #lg-sorteo-app .lg-sr-result-title {
+      font-size: 1.3rem;
+      font-weight: 800;
+      margin-bottom: 18px;
+    }
+
+    #lg-sorteo-app .lg-sr-winner-box {
+      background: var(--lg-white);
+      color: var(--lg-text-dark);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+    }
+
+    #lg-sorteo-app .lg-sr-winner-tag {
+      display: inline-block;
+      background: var(--lg-mustard);
+      color: var(--lg-text-dark);
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+    }
+
+    #lg-sorteo-app .lg-sr-winner-name {
+      font-size: 1.02rem;
+      font-weight: 800;
+      word-break: break-word;
+    }
+
+    #lg-sorteo-app .lg-sr-subs-box {
+      margin-top: 14px;
+      text-align: left;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    #lg-sorteo-app .lg-sr-subs-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin: 0 0 6px 0;
+      color: var(--lg-mustard);
+    }
+
+    #lg-sorteo-app .lg-sr-subs-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      font-size: 0.88rem;
+    }
+
+    #lg-sorteo-app .lg-sr-modal-actions {
+      margin-top: 20px;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    #lg-sorteo-app .lg-sr-btn-close {
+      background: rgba(255, 255, 255, 0.2);
+      color: var(--lg-white);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      padding: 9px 18px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #lg-sorteo-app .lg-sr-btn-again {
+      background: var(--lg-mustard);
+      color: var(--lg-text-dark);
+      border: none;
+      padding: 9px 20px;
+      border-radius: 8px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+
+  <div id="lg-sorteo-app" class="lg-sr-wrapper">
+    <div class="lg-sr-topbar">
+      <a href="javascript:void(0)" class="lg-sr-brand">
+        <span class="lg-sr-brand-icon">✦</span>
+        <span>Sorteos</span>
+      </a>
+      <button type="button" class="lg-sr-btn-outline" id="lgSrToggleSettings">⚙ Opciones del sorteo</button>
+    </div>
+
+    <div class="lg-sr-main">
+      <div class="lg-sr-badge-icon">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="10" y1="6" x2="21" y2="6"></line>
+          <line x1="10" y1="12" x2="21" y2="12"></line>
+          <line x1="10" y1="18" x2="21" y2="18"></line>
+          <path d="M4 6h1v4"></path>
+          <path d="M4 10h2"></path>
+          <path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"></path>
+        </svg>
+      </div>
+
+      <h2 class="lg-sr-title">Sorteo por Nombres al Azar</h2>
+      <p class="lg-sr-subtitle">Escoge un ganador al azar de una <strong>lista de nombres</strong> con nuestra App</p>
+
+      <div class="lg-sr-form">
+        <div class="lg-sr-field">
+          <label class="lg-sr-label" for="lgSrTitleInput">Título</label>
+          <input type="text" class="lg-sr-input" id="lgSrTitleInput" placeholder="Ej:
