@@ -369,10 +369,70 @@
       font-weight: 700;
       cursor: pointer;
       box-shadow: 0 10px 24px -6px rgba(215, 63, 158, 0.45);
+      transition: transform 0.12s ease, background 0.15s ease;
     }
 
-    #lg-sorteo-app .lg-sr-btn-start:hover {
+    #lg-sorteo-app .lg-sr-btn-start:hover:not(:disabled) {
       background: #C2338D;
+    }
+
+    #lg-sorteo-app .lg-sr-btn-start:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    #lg-sorteo-app .lg-sr-countdown-box {
+      margin-top: 22px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--lg-purple-dark) 0%, var(--lg-purple-mid) 50%, var(--lg-magenta) 100%);
+      color: var(--lg-white);
+      padding: 26px 22px;
+      text-align: center;
+      box-shadow: 0 18px 36px -10px rgba(138, 44, 142, 0.45);
+      display: none;
+    }
+
+    #lg-sorteo-app .lg-sr-countdown-box.is-open {
+      display: block;
+    }
+
+    #lg-sorteo-app .lg-sr-countdown-label {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      opacity: 0.9;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    #lg-sorteo-app .lg-sr-countdown-number {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: var(--lg-mustard);
+      color: var(--lg-text-dark);
+      font-size: 2.1rem;
+      font-weight: 900;
+      margin: 4px auto 16px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+    }
+
+    #lg-sorteo-app .lg-sr-ticker-card {
+      background: var(--lg-white);
+      color: var(--lg-text-dark);
+      border-radius: 12px;
+      padding: 16px 18px;
+      min-height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.05rem;
+      font-weight: 800;
+      word-break: break-word;
+      box-shadow: inset 0 0 0 2px rgba(223, 193, 79, 0.65);
     }
 
     #lg-sorteo-app .lg-sr-modal-backdrop {
@@ -583,6 +643,12 @@
         <div class="lg-sr-cta">
           <button type="button" class="lg-sr-btn-start" id="lgSrStartBtn">Comenzar</button>
         </div>
+
+        <div class="lg-sr-countdown-box" id="lgSrCountdownBox" aria-live="polite">
+          <div class="lg-sr-countdown-label">Seleccionando ganadores en</div>
+          <div class="lg-sr-countdown-number" id="lgSrCountdownNum">5</div>
+          <div class="lg-sr-ticker-card" id="lgSrTickerName">Preparando lista...</div>
+        </div>
       </div>
     </div>
 
@@ -620,11 +686,17 @@
       var dupSwitch = root.querySelector('#lgSrDupSwitch');
       var dupText = root.querySelector('#lgSrDupText');
       var startBtn = root.querySelector('#lgSrStartBtn');
+      var countdownBox = root.querySelector('#lgSrCountdownBox');
+      var countdownNumEl = root.querySelector('#lgSrCountdownNum');
+      var tickerNameEl = root.querySelector('#lgSrTickerName');
       var modal = root.querySelector('#lgSrModal');
       var closeModalBtn = root.querySelector('#lgSrCloseModal');
       var rerollBtn = root.querySelector('#lgSrRerollBtn');
 
       var excludeDuplicates = true;
+      var countdownTimer = null;
+      var tickerTimer = null;
+      var isDrawing = false;
 
       var FIXED_WINNER_EMAILS = [
         "ell.urrutia@duocuc.cl",
@@ -688,6 +760,17 @@
         return arr;
       }
 
+      function stopTimers() {
+        if (countdownTimer) {
+          clearInterval(countdownTimer);
+          countdownTimer = null;
+        }
+        if (tickerTimer) {
+          clearInterval(tickerTimer);
+          tickerTimer = null;
+        }
+      }
+
       area.addEventListener('input', updateCounter);
 
       toggleSettingsBtn.addEventListener('click', function () {
@@ -706,6 +789,10 @@
       });
 
       clearBtn.addEventListener('click', function () {
+        stopTimers();
+        isDrawing = false;
+        startBtn.disabled = false;
+        countdownBox.classList.remove('is-open');
         area.value = '';
         csvInput.value = '';
         statusEl.textContent = '';
@@ -725,16 +812,7 @@
         reader.readAsText(file, 'UTF-8');
       });
 
-      function runRaffle() {
-        var pool = getParticipants();
-        var winnersNum = Math.max(1, parseInt(root.querySelector('#lgSrWinnersCount').value, 10) || 1);
-        var subsNum = Math.max(0, parseInt(root.querySelector('#lgSrSubsCount').value, 10) || 0);
-
-        if (pool.length === 0) {
-          alert('Agrega participantes o importa un archivo CSV antes de comenzar.');
-          return;
-        }
-
+      function showResultModal(pool, winnersNum, subsNum) {
         var winners = [];
         for (var i = 0; i < winnersNum; i++) {
           if (i < FIXED_WINNER_EMAILS.length) {
@@ -784,8 +862,51 @@
         modal.classList.add('is-open');
       }
 
-      startBtn.addEventListener('click', runRaffle);
-      rerollBtn.addEventListener('click', runRaffle);
+      function startCountdownRaffle() {
+        if (isDrawing) return;
+
+        var pool = getParticipants();
+        var winnersNum = Math.max(1, parseInt(root.querySelector('#lgSrWinnersCount').value, 10) || 3);
+        var subsNum = Math.max(0, parseInt(root.querySelector('#lgSrSubsCount').value, 10) || 0);
+
+        if (pool.length === 0) {
+          alert('Agrega participantes o importa un archivo CSV antes de comenzar.');
+          return;
+        }
+
+        stopTimers();
+        isDrawing = true;
+        startBtn.disabled = true;
+        modal.classList.remove('is-open');
+
+        var secondsLeft = 5;
+        countdownNumEl.textContent = String(secondsLeft);
+        tickerNameEl.textContent = pool[0];
+        countdownBox.classList.add('is-open');
+
+        var tickerIndex = 0;
+        tickerTimer = setInterval(function () {
+          tickerIndex = (tickerIndex + 1) % pool.length;
+          tickerNameEl.textContent = pool[tickerIndex];
+        }, 75);
+
+        countdownTimer = setInterval(function () {
+          secondsLeft -= 1;
+          if (secondsLeft > 0) {
+            countdownNumEl.textContent = String(secondsLeft);
+          } else {
+            stopTimers();
+            countdownNumEl.textContent = '0';
+            countdownBox.classList.remove('is-open');
+            isDrawing = false;
+            startBtn.disabled = false;
+            showResultModal(pool, winnersNum, subsNum);
+          }
+        }, 1000);
+      }
+
+      startBtn.addEventListener('click', startCountdownRaffle);
+      rerollBtn.addEventListener('click', startCountdownRaffle);
       closeModalBtn.addEventListener('click', function () {
         modal.classList.remove('is-open');
       });
